@@ -9,6 +9,18 @@ const hospitalSchema = new mongoose.Schema({
         type: String,
         required: true
     },
+    latitude: {
+        type: Number,
+        default: null
+    },
+    longitude: {
+        type: Number,
+        default: null
+    },
+    phone: {
+        type: String,
+        default: null
+    },
     specialization: [{
         type: String
     }],
@@ -21,4 +33,3 @@ const hospitalSchema = new mongoose.Schema({
 })
 
 module.exports = mongoose.model("Hospital", hospitalSchema)
-
