@@ -3,7 +3,7 @@
 import React, { createContext, useState, useEffect, useRef, useContext } from 'react';
 import { usePathname } from 'next/navigation';
 import { socketService } from '../services/socket';
-import Peer from 'simple-peer';
+
 import { toast } from 'react-toastify';
 
 interface VideoCallContextType {
@@ -33,7 +33,7 @@ interface VideoCallContextType {
 
 const VideoCallContext = createContext<VideoCallContextType>({} as VideoCallContextType);
 
-export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const [callAccepted, setCallAccepted] = useState(false);
     const [callEnded, setCallEnded] = useState(false);
     const [stream, setStream] = useState<MediaStream>();
@@ -50,21 +50,33 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     const myVideo = useRef<HTMLVideoElement>(null);
     const userVideo = useRef<HTMLVideoElement>(null);
-    const connectionRef = useRef<Peer.Instance>();
-    const socket = socketService.getSocket();
+    const connectionRef = useRef<any>();
+    const PeerRef = useRef<any>(null);
+    const [socket, setSocket] = useState<any>(null);
     const pathname = usePathname();
 
     // Audio refs for ringtones
     const incomingRingRef = useRef<HTMLAudioElement | null>(null);
     const outgoingRingRef = useRef<HTMLAudioElement | null>(null);
 
+    // Load simple-peer dynamically
+    useEffect(() => {
+        import('simple-peer').then((module) => {
+            PeerRef.current = module.default;
+        }).catch(err => {
+            console.error("Failed to load simple-peer", err);
+        });
+    }, []);
+
     // Initialize audio objects
     useEffect(() => {
-        incomingRingRef.current = new Audio('https://assets.mixkit.co/active_storage/sfx/1354/1354-preview.mp3'); // Pleasant digital ringtone
-        incomingRingRef.current.loop = true;
+        if (typeof window !== 'undefined') {
+            incomingRingRef.current = new Audio('https://assets.mixkit.co/active_storage/sfx/1354/1354-preview.mp3'); // Pleasant digital ringtone
+            if (incomingRingRef.current) incomingRingRef.current.loop = true;
 
-        outgoingRingRef.current = new Audio('https://upload.wikimedia.org/wikipedia/commons/c/cd/US_ringback_tone.ogg'); // Standard ringback tone
-        outgoingRingRef.current.loop = true;
+            outgoingRingRef.current = new Audio('https://upload.wikimedia.org/wikipedia/commons/c/cd/US_ringback_tone.ogg'); // Standard ringback tone
+            if (outgoingRingRef.current) outgoingRingRef.current.loop = true;
+        }
     }, []);
 
     // Handle incoming call ringtone
@@ -88,17 +100,20 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }, [isCalling, callAccepted]);
 
     useEffect(() => {
+        // Initialize socket
+        const s = socketService.getSocket();
+        setSocket(s);
+    }, []);
+
+    useEffect(() => {
         // Register user whenever path changes (e.g. after login)
-        if (typeof window !== 'undefined') {
+        if (typeof window !== 'undefined' && socket) {
             const userStr = localStorage.getItem('user');
             const user = JSON.parse(userStr || '{}');
             const userId = user.id || user._id;
 
-            console.log('Path changed to:', pathname);
-            console.log('Checking registration. User ID:', userId, 'Socket Connected:', socket.connected);
 
             if (userId && socket.connected) {
-                console.log('Registering user with socket (Path Change):', user.name);
                 socket.emit('user-join', {
                     userId: userId,
                     role: user.role,
@@ -109,8 +124,9 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }, [pathname, socket]);
 
     useEffect(() => {
+        if (!socket) return;
+
         socket.on('connect', () => {
-            console.log('Socket Connected!');
             toast.success('Connected to Signaling Server');
 
             // Also try to register on connect
@@ -120,7 +136,6 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 const userId = user.id || user._id;
 
                 if (userId) {
-                    console.log('Registering user with socket (On Connect):', user.name);
                     socket.emit('user-join', {
                         userId: userId,
                         role: user.role,
@@ -137,7 +152,7 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     useEffect(() => {
         // Check if mediaDevices is supported
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        if (typeof window !== 'undefined' && (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)) {
             console.warn('❌ navigator.mediaDevices.getUserMedia is not supported in this browser or context (likely due to insecure origin http://ip:port)');
             toast.error('Video calls require HTTPS or localhost. Camera access is blocked by the browser on this connection.', {
                 autoClose: 10000,
@@ -146,43 +161,45 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             return;
         }
 
-        // Get user media
-        navigator.mediaDevices.getUserMedia({ video: true, audio: true })
-            .then((currentStream) => {
-                console.log('✅ Camera and microphone access granted');
-                console.log('   Stream tracks:', currentStream.getTracks().map(t => ({ kind: t.kind, enabled: t.enabled })));
-                setStream(currentStream);
-                if (myVideo.current) {
-                    myVideo.current.srcObject = currentStream;
-                }
-            })
-            .catch(err => {
-                console.error('❌ Error accessing media devices:', err);
-                console.error('   Error name:', err.name);
-                console.error('   Error message:', err.message);
+        if (typeof window !== 'undefined') {
+            // Get user media
+            navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+                .then((currentStream) => {
+                    setStream(currentStream);
+                    if (myVideo.current) {
+                        myVideo.current.srcObject = currentStream;
+                    }
+                })
+                .catch(err => {
+                    console.error('❌ Error accessing media devices:', err);
+                    console.error('   Error name:', err.name);
+                    console.error('   Error message:', err.message);
 
-                if (err.name === 'NotReadableError') {
-                    toast.error('Camera is in use by another app. Please close other apps/tabs using the camera and refresh this page.', {
-                        autoClose: 10000,
-                        position: 'top-center'
-                    });
-                } else if (err.name === 'NotAllowedError') {
-                    toast.error('Camera permission denied. Please allow camera access in your browser settings and refresh.', {
-                        autoClose: 10000,
-                        position: 'top-center'
-                    });
-                } else if (err.name === 'NotFoundError') {
-                    toast.error('No camera or microphone found. Please connect a camera and refresh.', {
-                        autoClose: 10000,
-                        position: 'top-center'
-                    });
-                } else {
-                    toast.error(`Failed to access camera: ${err.message}. Please check your camera and refresh.`, {
-                        autoClose: 10000,
-                        position: 'top-center'
-                    });
-                }
-            });
+                    if (err.name === 'NotReadableError') {
+                        toast.error('Camera is in use by another app. Please close other apps/tabs using the camera and refresh this page.', {
+                            autoClose: 10000,
+                            position: 'top-center'
+                        });
+                    } else if (err.name === 'NotAllowedError') {
+                        toast.error('Camera permission denied. Please allow camera access in your browser settings and refresh.', {
+                            autoClose: 10000,
+                            position: 'top-center'
+                        });
+                    } else if (err.name === 'NotFoundError') {
+                        toast.error('No camera or microphone found. Please connect a camera and refresh.', {
+                            autoClose: 10000,
+                            position: 'top-center'
+                        });
+                    } else {
+                        toast.error(`Failed to access camera: ${err.message}. Please check your camera and refresh.`, {
+                            autoClose: 10000,
+                            position: 'top-center'
+                        });
+                    }
+                });
+        }
+
+        if (!socket) return;
 
         socket.on('me', (id: string) => setMe(id));
 
@@ -203,32 +220,29 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             socket.off('call-made');
             socket.off('call-ended');
         };
-    }, []);
+    }, [socket]);
 
     const answerCall = () => {
-        console.log('📞 Answering call...');
-        console.log('   Local stream available:', !!stream);
-        console.log('   Stream tracks:', stream?.getTracks().map(t => ({ kind: t.kind, enabled: t.enabled })));
+        if (!PeerRef.current) {
+            console.error("Peer library not loaded yet");
+            return;
+        }
 
         setCallAccepted(true);
         setIsReceivingCall(false);
 
+        const Peer = PeerRef.current;
         const peer = new Peer({ initiator: false, trickle: false, stream });
 
         peer.on('signal', (data: any) => {
-            console.log('📡 Sending answer signal to:', call.from);
-            socket.emit('make-answer', { answer: data, to: call.from });
+            socket?.emit('make-answer', { answer: data, to: call.from });
         });
 
         peer.on('stream', (currentStream: MediaStream) => {
-            console.log('📹 Received remote stream (answering call)');
-            console.log('   Remote stream tracks:', currentStream.getTracks().map(t => ({ kind: t.kind, enabled: t.enabled })));
             setRemoteStream(currentStream);
             if (userVideo.current) {
-                console.log('   ✅ Attaching remote stream to userVideo.current');
                 userVideo.current.srcObject = currentStream;
             } else {
-                console.log('   ❌ userVideo.current is null!');
             }
         });
 
@@ -238,9 +252,10 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     };
 
     const callUser = (id: string, name: string) => {
-        console.log('📞 Initiating call to:', id, name);
-        console.log('   Local stream available:', !!stream);
-        console.log('   Stream tracks:', stream?.getTracks().map(t => ({ kind: t.kind, enabled: t.enabled })));
+        if (!PeerRef.current) {
+            console.error("Peer library not loaded yet");
+            return;
+        }
 
         // Validate stream before calling
         if (!stream) {
@@ -265,11 +280,11 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         }
 
         setIsCalling(true); // Set calling state
+        const Peer = PeerRef.current;
         const peer = new Peer({ initiator: true, trickle: false, stream });
 
         peer.on('signal', (data: any) => {
-            console.log('📡 Sending call offer to:', id);
-            socket.emit('call-user', {
+            socket?.emit('call-user', {
                 userToCall: id,
                 offer: data,
                 callerId: me,
@@ -279,19 +294,14 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         });
 
         peer.on('stream', (currentStream: MediaStream) => {
-            console.log('📹 Received remote stream (calling)');
-            console.log('   Remote stream tracks:', currentStream.getTracks().map(t => ({ kind: t.kind, enabled: t.enabled })));
             setRemoteStream(currentStream);
             if (userVideo.current) {
-                console.log('   ✅ Attaching remote stream to userVideo.current');
                 userVideo.current.srcObject = currentStream;
             } else {
-                console.log('   ❌ userVideo.current is null!');
             }
         });
 
-        socket.on('answer-made', ({ answer }: any) => {
-            console.log('📡 Received answer, call accepted!');
+        socket?.on('answer-made', ({ answer }: any) => {
             setCallAccepted(true);
             setIsCalling(false); // Call accepted, no longer just "calling"
             peer.signal(answer);
@@ -306,13 +316,13 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         if (connectionRef.current) {
             connectionRef.current.destroy();
         }
-        socket.emit('end-call', { to: call.from || callerId });
+        socket?.emit('end-call', { to: call.from || callerId });
         window.location.reload();
     };
 
     const rejectCall = () => {
         setIsReceivingCall(false);
-        socket.emit('reject-call', { to: call.from });
+        socket?.emit('reject-call', { to: call.from });
     };
 
     const toggleVideo = () => {
@@ -366,3 +376,5 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 };
 
 export const useVideoCall = () => useContext(VideoCallContext);
+
+export default VideoCallProvider;

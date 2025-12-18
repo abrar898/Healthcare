@@ -35,14 +35,9 @@ export default function DoctorAvailabilityPage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
 
-    console.log('📅 Saving availability...');
-    console.log('Selected date:', selectedDate);
-    console.log('All slots:', slots);
 
     const cleaned = slots.filter(s => s.from && s.to)
 
-    console.log('Cleaned slots:', cleaned);
-    console.log('Cleaned slots count:', cleaned.length);
 
     if (cleaned.length === 0) {
       console.error('❌ No valid slots to save');
@@ -52,12 +47,9 @@ export default function DoctorAvailabilityPage() {
 
     setSaving(true)
     try {
-      console.log('🚀 Calling doctorService.scheduleAvailability...');
-      console.log('Parameters:', { slots: cleaned, date: selectedDate || undefined });
 
       const result = await doctorService.scheduleAvailability(cleaned, selectedDate || undefined)
 
-      console.log('✅ Save successful:', result);
       toast.success(selectedDate ? 'Date-specific availability saved' : 'Weekly availability saved')
     } catch (err: any) {
       console.error('❌ Save failed:', err);

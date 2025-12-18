@@ -92,8 +92,6 @@ export default function DoctorCallInterface() {
             return;
         }
 
-        console.log('Calling Patient:', selectedPatient.name);
-        console.log('Patient User ID (Target):', patientSocketId);
 
         callUser(patientSocketId, userName);
         toast.success(`Calling ${selectedPatient.name}...`);

@@ -34,20 +34,17 @@ export default function DoctorDashboard() {
 
   const fetchData = async () => {
     try {
-      console.log('🔍 Fetching doctor dashboard data...');
       const [consultationsData, appointmentsData, statsData, highRiskPatientsData] = await Promise.all([
         doctorService.getConsultations(),
         doctorService.getAppointments(),
         doctorService.getDashboardStats(),
         doctorService.getHighRiskPatients(),
       ])
-      console.log('📊 Stats received:', statsData);
       setConsultations(consultationsData)
       setAppointments(appointmentsData)
       setHighRiskPatients(highRiskPatientsData)
 
       if (statsData && statsData.stats) {
-        console.log('✅ Setting stats:', statsData.stats);
         setStats(statsData.stats)
       } else {
         console.warn('⚠️ No stats in response');
@@ -82,7 +79,6 @@ export default function DoctorDashboard() {
     .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
     .slice(0, 5)
 
-  console.log('🎨 Rendering doctor dashboard with stats:', stats);
 
   return (
     <div className="p-6 bg-gray-50 dark:bg-gray-900 min-h-screen font-sans">

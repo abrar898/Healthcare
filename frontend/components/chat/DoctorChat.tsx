@@ -126,11 +126,9 @@ export default function DoctorChat() {
                 p.id === patientId
             );
             if (foundPatient) {
-                console.log('✅ Found patient:', foundPatient);
                 setPatient(foundPatient);
                 // Extract the User ID from the patient profile
                 const userIdToUse = foundPatient.userId?._id || foundPatient.userId?.id || foundPatient.userId;
-                console.log('✅ Patient User ID for messaging:', userIdToUse);
                 setPatientUserId(userIdToUse);
             } else {
                 console.error('❌ Patient not found with ID:', patientId);
@@ -144,11 +142,9 @@ export default function DoctorChat() {
         if (!patientUserId) return;
         try {
             const token = localStorage.getItem('token');
-            console.log('📥 Fetching messages with patient User ID:', patientUserId);
             const response = await axios.get(`${API_URL}/messages/conversation/${patientUserId}`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
-            console.log('📨 Received messages:', response.data.length);
             setMessages(response.data);
         } catch (error) {
             console.error('Error fetching messages:', error);
@@ -179,7 +175,6 @@ export default function DoctorChat() {
                     }
                 });
             } else {
-                console.log('📤 Sending message to patient User ID:', patientUserId);
                 response = await axios.post(
                     `${API_URL}/messages/send`,
                     { receiverId: patientUserId, message: newMessage.trim() },

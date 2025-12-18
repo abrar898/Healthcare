@@ -1,58 +1,59 @@
-import Peer from 'simple-peer';
-import { socketService } from './socket';
+// import Peer from 'simple-peer';
+// import { socketService } from './socket';
 
-class WebRTCService {
-    peer: Peer.Instance | null = null;
-    socket = socketService.getSocket();
+// class WebRTCService {
+//     peer: Peer.Instance | null = null;
+//     socket = socketService.getSocket();
 
-    initiateCall(stream: MediaStream, userToCall: string, callerId: string, callerName: string, callType: string, roomId: string) {
-        this.peer = new Peer({
-            initiator: true,
-            trickle: false,
-            stream: stream
-        });
+//     initiateCall(stream: MediaStream, userToCall: string, callerId: string, callerName: string, callType: string, roomId: string) {
+//         this.peer = new Peer({
+//             initiator: true,
+//             trickle: false,
+//             stream: stream
+//         });
 
-        this.peer.on('signal', (data) => {
-            this.socket.emit('call-user', {
-                userToCall,
-                signalData: data,
-                callerId,
-                callerName,
-                callType,
-                roomId,
-                offer: data
-            });
-        });
+//         this.peer.on('signal', (data) => {
+//             this.socket.emit('call-user', {
+//                 userToCall,
+//                 signalData: data,
+//                 callerId,
+//                 callerName,
+//                 callType,
+//                 roomId,
+//                 offer: data
+//             });
+//         });
 
-        return this.peer;
-    }
+//         return this.peer;
+//     }
 
-    acceptCall(stream: MediaStream, callerSignal: any, callerId: string) {
-        this.peer = new Peer({
-            initiator: false,
-            trickle: false,
-            stream: stream
-        });
+//     acceptCall(stream: MediaStream, callerSignal: any, callerId: string) {
+//         this.peer = new Peer({
+//             initiator: false,
+//             trickle: false,
+//             stream: stream
+//         });
 
-        this.peer.on('signal', (data) => {
-            this.socket.emit('make-answer', {
-                signalData: data,
-                to: callerId,
-                answer: data
-            });
-        });
+//         this.peer.on('signal', (data) => {
+//             this.socket.emit('make-answer', {
+//                 signalData: data,
+//                 to: callerId,
+//                 answer: data
+//             });
+//         });
 
-        this.peer.signal(callerSignal);
+//         this.peer.signal(callerSignal);
 
-        return this.peer;
-    }
+//         return this.peer;
+//     }
 
-    destroy() {
-        if (this.peer) {
-            this.peer.destroy();
-            this.peer = null;
-        }
-    }
-}
+//     destroy() {
+//         if (this.peer) {
+//             this.peer.destroy();
+//             this.peer = null;
+//         }
+//     }
+// }
 
-export const webRTCService = new WebRTCService();
+// export const webRTCService = new WebRTCService();
+

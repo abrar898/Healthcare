@@ -1,0 +1,12 @@
+import * as icons from 'react-icons/fa';
+console.log('FaVideo:', !!icons.FaVideo);
+console.log('FaPhone:', !!icons.FaPhone);
+console.log('FaSearch:', !!icons.FaSearch);
+console.log('FaTimes:', !!icons.FaTimes);
+console.log('FaMicrophone:', !!icons.FaMicrophone);
+console.log('FaMicrophoneSlash:', !!icons.FaMicrophoneSlash);
+console.log('FaVideoSlash:', !!icons.FaVideoSlash);
+console.log('FaPhoneSlash:', !!icons.FaPhoneSlash);
+console.log('FaNotesMedical:', !!icons.FaNotesMedical);
+console.log('FaPlus:', !!icons.FaPlus);
+console.log('FaTrash:', !!icons.FaTrash);

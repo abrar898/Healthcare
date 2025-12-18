@@ -132,51 +132,7 @@ select {
   }
 }
 
-/* Glass / card system for landing + dashboards
-  .glass-shell {
-    @apply min-h-screen flex items-center justify-center bg-[#f3f4f6] px-4 md:px-6 lg:px-10;
-  }
 
-  .glass-frame {
-    @apply w-full max-w-6xl lg:max-w-7xl bg-white/70 backdrop-blur-2xl rounded-[32px]
-           border border-white/60 shadow-[0_24px_80px_rgba(15,23,42,0.18)]
-           overflow-hidden relative;
-  }
-
-  .glass-card {
-    @apply bg-white/80 backdrop-blur-xl rounded-3xl border border-white/70 shadow-lg;
-  }
-
-  .glass-pill {
-    @apply rounded-full bg-white/70 backdrop-blur-xl border border-white/60 shadow-sm;
-  }
-
-  .primary-btn {
-    @apply inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full
-           bg-slate-900 text-white text-sm font-semibold
-           hover:bg-slate-800 hover:shadow-lg transition;
-  }
-
-  .secondary-btn {
-    @apply inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full
-           bg-white/80 text-slate-900 text-sm font-semibold border border-slate-200
-           hover:bg-white hover:shadow-lg transition;
-  }
-
-  .nav-pill {
-    @apply px-4 py-2 rounded-full text-sm font-medium text-slate-500
-           data-[active=true]:bg-slate-900 data-[active=true]:text-white
-           hover:bg-slate-100 transition;
-  }
-
-  .soft-badge {
-    @apply inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium
-           bg-slate-900 text-white;
-  }
-
-  .stat-card {
-    @apply glass-card p-4 md:p-6 flex flex-col justify-between;
-  } */
 
 /* Glass / card system for landing + dashboards */
 .glass-shell {

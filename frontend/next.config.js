@@ -10,6 +10,10 @@ const nextConfig = {
     optimizePackageImports: ['recharts', 'react-toastify'],
   },
 
+  compiler: {
+    removeConsole: process.env.NODE_ENV === 'production',
+  },
+
   // Image optimization
   images: {
     remotePatterns: [

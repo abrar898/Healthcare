@@ -80,14 +80,12 @@ export default function PatientPrescriptionsPage() {
       const user = JSON.parse(localStorage.getItem('user') || '{}');
       const userId = user.id || user._id;
 
-      console.log('🔍 Fetching prescriptions for user:', userId);
 
       // Backend will convert User ID to Patient profile ID
       const response = await axios.get(`${API_URL}/prescriptions/patient/${userId}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
 
-      console.log('✅ Prescriptions loaded:', response.data);
       setPrescriptions(response.data);
     } catch (error: any) {
       console.error('❌ Error fetching prescriptions:', error);

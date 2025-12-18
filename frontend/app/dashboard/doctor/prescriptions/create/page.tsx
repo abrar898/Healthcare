@@ -56,18 +56,11 @@ export default function CreatePrescriptionPage() {
                 headers: { Authorization: `Bearer ${token}` }
             });
 
-            console.log('📋 All consultations from API:', response.data);
-            console.log('📋 Total consultations:', response.data.length);
+
 
             // Log each consultation status
             response.data.forEach((c: Consultation, index: number) => {
-                console.log(`Consultation ${index + 1}:`, {
-                    id: c._id,
-                    patient: c.patientId?.name,
-                    status: c.consultation_status,
-                    diagnosis: c.diagnosis,
-                    date: c.consultation_date
-                });
+
             });
 
             // Filter to show only ACTIVE or ENDED consultations
@@ -75,12 +68,11 @@ export default function CreatePrescriptionPage() {
                 c.consultation_status === 'ACTIVE' || c.consultation_status === 'ENDED'
             );
 
-            console.log('✅ Filtered consultations (ACTIVE or ENDED):', completed.length);
-            console.log('✅ Completed consultations:', completed);
+
 
             // If no completed consultations, show all for debugging
             if (completed.length === 0) {
-                console.warn('⚠️ No ACTIVE or ENDED consultations found. Showing all consultations for debugging.');
+
                 setConsultations(response.data);
             } else {
                 setConsultations(completed);
@@ -147,7 +139,7 @@ export default function CreatePrescriptionPage() {
                 instructions: generalInstructions || undefined
             };
 
-            console.log('📤 Creating prescription:', payload);
+
 
             await axios.post(`${API_URL}/prescriptions`, payload, {
                 headers: { Authorization: `Bearer ${token}` }

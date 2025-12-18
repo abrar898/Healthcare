@@ -43,18 +43,14 @@ const PatientAppointments = () => {
             const token = localStorage.getItem('token');
             const headers = { Authorization: `Bearer ${token}` };
 
-            console.log('🔍 Fetching patient appointments and doctors...');
 
             const [appointmentsRes, doctorsRes] = await Promise.all([
                 axios.get(`${API_URL}/appointments/patient`, { headers }),
                 axios.get(`${API_URL}/doctors`, { headers })
             ]);
 
-            console.log('✅ Appointments:', appointmentsRes.data);
-            console.log('✅ Doctors:', doctorsRes.data);
 
             const approvedDoctors = doctorsRes.data.filter((d: any) => d.status === 'approved');
-            console.log(`Found ${approvedDoctors.length} approved doctors`);
 
             setAppointments(appointmentsRes.data);
             setDoctors(approvedDoctors);
@@ -79,35 +75,29 @@ const PatientAppointments = () => {
         socket.emit('join', `user:${user._id}`);
 
         socket.on('appointment_approved', (data) => {
-            console.log('✅ Appointment approved:', data);
             toast.success(data.message || 'Your appointment has been approved!');
             fetchData();
         });
 
         socket.on('appointment_rejected', (data) => {
-            console.log('❌ Appointment rejected:', data);
             toast.error(data.message || 'Your appointment has been rejected');
             fetchData();
         });
 
         socket.on('appointment_rescheduled', (data) => {
-            console.log('📅 Appointment rescheduled:', data);
             toast.info(data.message || 'Your appointment has been rescheduled');
             fetchData();
         });
 
         socket.on('consultation_started', (data) => {
-            console.log('🏥 Consultation started:', data);
             toast.info(data.message || 'Your consultation has started');
         });
 
         socket.on('consultation_completed', (data) => {
-            console.log('✅ Consultation completed:', data);
             toast.success(data.message || 'Your consultation has been completed');
         });
 
         socket.on('prescription_created', (data) => {
-            console.log('💊 Prescription created:', data);
             toast.success(data.message || 'A new prescription has been created for you');
         });
     };
@@ -129,11 +119,6 @@ const PatientAppointments = () => {
         try {
             const token = localStorage.getItem('token');
 
-            console.log('📅 Booking appointment...');
-            console.log('Doctor ID:', selectedDoctorId);
-            console.log('Date:', appointmentData.date);
-            console.log('Start Time:', appointmentData.startTime);
-            console.log('End Time:', appointmentData.endTime);
 
             const response = await axios.post(
                 `${API_URL}/appointments`,
@@ -148,7 +133,6 @@ const PatientAppointments = () => {
                 { headers: { Authorization: `Bearer ${token}` } }
             );
 
-            console.log('✅ Appointment booked:', response.data);
             toast.success('Appointment booked successfully!');
             setAppointmentData({ date: '', startTime: '', endTime: '', reason: '' });
             setSelectedDoctorId('');

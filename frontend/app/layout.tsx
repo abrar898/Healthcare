@@ -4,11 +4,23 @@ import './globals.css'
 import { ToastContainer } from 'react-toastify'
 import 'react-toastify/dist/ReactToastify.css'
 import { ThemeProvider } from '@/contexts/ThemeContext'
-import { VideoCallProvider } from '@/contexts/VideoCallProvider'
+// import { VideoCallProvider } from '@/contexts/VideoCallProvider'
 import IncomingCallModal from '@/components/video/IncomingCallModal'
 import VideoCallWindow from '@/components/video/VideoCallWindow'
 import { LoaderProvider } from '@/contexts/LoaderContext'
 import Loader from '@/components/Loader'
+import dynamic from 'next/dynamic'
+
+const VideoCallProvider = dynamic(
+  () => import('@/contexts/VideoCallProvider'),
+  { ssr: false }
+)
+// import dynamic from 'next/dynamic'
+
+// const DynamicVideoCallProvider = dynamic(
+//   () => import('@/contexts/VideoCallProvider'),
+//   { ssr: false }
+// )
 
 const inter = Inter({ subsets: ['latin'] })
 

@@ -39,7 +39,6 @@ export default function DoctorAppointmentsPage() {
 
     // Listen for new appointment bookings
     socket.on('appointment_booked', (data) => {
-      console.log('🔔 New appointment booked:', data)
       toast.info(data.message || 'New appointment request received!')
       fetchAppointments() // Refresh list
     })

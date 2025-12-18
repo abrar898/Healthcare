@@ -6,6 +6,7 @@ class SocketService {
     socket: Socket | null = null;
 
     connect() {
+        if (typeof window === 'undefined') return null;
         if (this.socket) return this.socket;
 
         this.socket = io(SOCKET_URL, {

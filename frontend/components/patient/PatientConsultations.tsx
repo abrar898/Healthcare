@@ -11,18 +11,15 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
 const SOCKET_URL = process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'http://localhost:5000';
 
 const PatientConsultations = () => {
-    console.log('🎨 PatientConsultations component rendering...');
     const router = useRouter();
     const [appointments, setAppointments] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        console.log('🔄 useEffect triggered - fetching appointments');
         fetchAppointments();
     }, []);
 
     useEffect(() => {
-        console.log('🔄 Setting up socket listeners');
         const cleanup = setupSocketListeners();
         return cleanup;
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -60,7 +57,6 @@ const PatientConsultations = () => {
             const token = localStorage.getItem('token');
             const headers = { Authorization: `Bearer ${token}` };
 
-            console.log('🔍 Fetching patient appointments...');
 
             const response = await axios.get(`${API_URL}/appointments/patient`, { headers });
 
@@ -69,7 +65,6 @@ const PatientConsultations = () => {
                 (apt: any) => (apt.status === 'approved' || apt.status === 'accepted') && apt.doctorId
             );
 
-            console.log('✅ Approved appointments:', approvedAppointments);
             setAppointments(approvedAppointments);
         } catch (error: any) {
             console.error('❌ Error fetching appointments:', error);

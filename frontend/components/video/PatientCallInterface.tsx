@@ -72,9 +72,6 @@ export default function PatientCallInterface() {
             ? selectedDoctor.userId._id
             : selectedDoctor.userId || selectedDoctor._id;
 
-        console.log('Calling Doctor:', selectedDoctor.name);
-        console.log('Doctor ID:', selectedDoctor._id);
-        console.log('Doctor User ID (Target):', doctorUserId);
 
         callUser(doctorUserId, userName);
         toast.success(`Calling Dr. ${selectedDoctor.name}...`);

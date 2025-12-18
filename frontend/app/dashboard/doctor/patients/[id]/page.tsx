@@ -57,7 +57,6 @@ export default function PatientDetailPage() {
         const healthRecordsData = await doctorService.viewMedicalHistory(patientId)
         setHealthRecords(healthRecordsData)
       } catch (error) {
-        console.log('No health records found for patient')
         setHealthRecords({ records: [], reports: [] })
       }
 
@@ -66,7 +65,6 @@ export default function PatientDetailPage() {
         const vitalsData = await vitalService.getPatientVitals(patientId)
         setVitals(vitalsData)
       } catch (error) {
-        console.log('No vitals found for patient')
         setVitals([])
       }
 

@@ -37,7 +37,6 @@ export default function PatientDashboard() {
 
   const fetchData = async () => {
     try {
-      console.log('🔍 Fetching dashboard data...');
 
       // Fetch each endpoint individually to identify which one fails
       let appointmentsData = [];
@@ -49,51 +48,40 @@ export default function PatientDashboard() {
 
       try {
         vitalsData = await vitalService.getMyVitals();
-        console.log('✅ Vitals fetched:', vitalsData?.length || 0);
       } catch (err: any) {
         console.error('❌ Failed to fetch vitals:', err.message);
       }
 
       try {
         appointmentsData = await patientService.getAppointments();
-        console.log('✅ Appointments fetched:', appointmentsData?.length || 0);
       } catch (err: any) {
         console.error('❌ Failed to fetch appointments:', err.message);
       }
 
       try {
         prescriptionsData = await patientService.getPrescriptions();
-        console.log('✅ Prescriptions fetched:', prescriptionsData?.length || 0);
       } catch (err: any) {
         console.error('❌ Failed to fetch prescriptions:', err.message);
       }
 
       try {
         profileData = await patientService.getProfile();
-        console.log('✅ Profile fetched:', profileData);
       } catch (err: any) {
         console.error('❌ Failed to fetch profile:', err.message);
       }
 
       try {
         healthData = await patientService.getMedicalHistory();
-        console.log('✅ Health records fetched');
       } catch (err: any) {
         console.error('❌ Failed to fetch health records:', err.message);
       }
 
       try {
         statsData = await patientService.getDashboardStats();
-        console.log('✅ Dashboard stats fetched:', statsData);
       } catch (err: any) {
         console.error('❌ Failed to fetch dashboard stats:', err.message);
       }
 
-      console.log('📊 Dashboard data received:');
-      console.log('  Appointments:', appointmentsData?.length || 0);
-      console.log('  Prescriptions:', prescriptionsData?.length || 0);
-      console.log('  Profile:', profileData);
-      console.log('  Stats Data:', statsData);
 
       setAppointments(appointmentsData)
       setPrescriptions(prescriptionsData)
@@ -102,7 +90,6 @@ export default function PatientDashboard() {
       setVitals(vitalsData)
 
       if (statsData) {
-        console.log('  Stats from API:', statsData.stats);
         setStats(statsData.stats)
         // Merge profile data if needed, or prefer the one from getProfile
         if (statsData.profile) {
@@ -112,7 +99,6 @@ export default function PatientDashboard() {
         console.warn('⚠️ No stats data received!');
       }
 
-      console.log('✅ State updated successfully');
     } catch (error: any) {
       console.error('❌ Error fetching data:', error);
       toast.error('Failed to fetch data')
@@ -215,7 +201,6 @@ export default function PatientDashboard() {
     )
   }
 
-  console.log('🎨 Rendering dashboard with stats:', stats);
 
   return (
     <div className="p-6 bg-gray-50 dark:bg-gray-900 min-h-screen font-sans text-slate-800">
