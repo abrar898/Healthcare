@@ -9,8 +9,15 @@ require('dotenv').config();
 const app = express();
 const server = http.createServer(app);
 
+// Comma-separated list of allowed frontend origins, e.g. https://biocare.vercel.app.
+// Unset means any origin (auth uses bearer tokens, not cookies).
+const allowedOrigins = (process.env.CORS_ORIGINS || '').split(',').map((o) => o.trim()).filter(Boolean);
+const corsOrigin = allowedOrigins.length ? allowedOrigins : '*';
+
+app.set('trust proxy', 1);
+
 // Middleware
-app.use(cors());
+app.use(cors({ origin: corsOrigin }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true })); // For FormData support
 app.use('/uploads', express.static('uploads')); // Serve uploaded files
@@ -18,7 +25,7 @@ app.use('/uploads', express.static('uploads')); // Serve uploaded files
 // Socket.IO Setup
 const io = new Server(server, {
   cors: {
-    origin: "*", // Allow all origins for development
+    origin: corsOrigin,
     methods: ["GET", "POST", "PUT", "DELETE"]
   }
 });
@@ -156,9 +163,16 @@ app.use('/api/calls', require('./routes/callRoutes'));
 app.use('/api/lhw', require('./routes/lhwRoutes'));
 app.use('/api/pharmacist', require('./routes/pharmacistRoutes'));
 
-// Test Route
+// Health checks (used by Render)
 app.get("/", (req, res) => {
   res.send("Backend Working ✅");
+});
+app.get("/api/health", (req, res) => {
+  res.json({
+    status: 'ok',
+    database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
+    ai: { groq: Boolean(process.env.GROQ_API_KEY), openai: Boolean(process.env.OPENAI_API_KEY) },
+  });
 });
 
 // Start Server

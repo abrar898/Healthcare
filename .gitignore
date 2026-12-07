@@ -8,3 +8,19 @@ build/
 coverage/
 .vscode/
 *.log
+
+# Runtime uploads (user files never belong in git)
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Debug / lint dumps and editor backups
+debug_output.txt
+verify_output.txt
+lint_errors.txt
+lint_output.txt
+**/debug_output.txt
+**/verify_output.txt
+**/lint_errors.txt
+**/lint_output.txt
+*.backup
+backend/.enc

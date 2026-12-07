@@ -3,7 +3,7 @@ export interface User {
   _id?: string
   email: string
   password?: string
-  role: 'admin' | 'doctor' | 'patient'
+  role: 'admin' | 'doctor' | 'patient' | 'lhw' | 'pharmacist'
   name?: string
 }
 

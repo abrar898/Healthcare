@@ -15,7 +15,7 @@ export const doctorService = {
   },
 
   viewMedicalHistory: async (patientId: string | number) => {
-    const response = await api.get(`/health-records/patient/${patientId}`)
+    const response = await api.get(`/doctors/medical-history/${patientId}`)
     return response.data
   },
 

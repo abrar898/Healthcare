@@ -12,12 +12,48 @@ exports.getNearbyHospitals = async (req, res) => {
     }
 }
 
+const EDITABLE_FIELDS = ['name', 'location', 'specialization', 'phone', 'latitude', 'longitude']
+
+const pickHospitalFields = (body) => {
+    const data = {}
+    for (const key of EDITABLE_FIELDS) {
+        if (body[key] !== undefined) data[key] = body[key]
+    }
+    for (const key of ['latitude', 'longitude']) {
+        if (data[key] === '' || data[key] === null) data[key] = null
+        else if (data[key] !== undefined) data[key] = Number(data[key])
+    }
+    return data
+}
+
 exports.createHospital = async (req, res) => {
     try {
-        const { name, location, specialization } = req.body
-        const hospital = new Hospital({ name, location, specialization })
-        await hospital.save()
+        const data = pickHospitalFields(req.body)
+        if (!data.name || !data.location) {
+            return res.status(400).json({ message: 'Name and location are required' })
+        }
+        const hospital = await Hospital.create(data)
         res.status(201).json(hospital)
+    } catch (error) {
+        res.status(500).json({ message: error.message })
+    }
+}
+
+exports.updateHospital = async (req, res) => {
+    try {
+        const hospital = await Hospital.findByIdAndUpdate(req.params.id, pickHospitalFields(req.body), { new: true, runValidators: true })
+        if (!hospital) return res.status(404).json({ message: 'Hospital not found' })
+        res.json(hospital)
+    } catch (error) {
+        res.status(500).json({ message: error.message })
+    }
+}
+
+exports.deleteHospital = async (req, res) => {
+    try {
+        const hospital = await Hospital.findByIdAndDelete(req.params.id)
+        if (!hospital) return res.status(404).json({ message: 'Hospital not found' })
+        res.json({ message: 'Hospital deleted' })
     } catch (error) {
         res.status(500).json({ message: error.message })
     }

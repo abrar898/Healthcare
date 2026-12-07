@@ -1,273 +1,131 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { authService } from '@/services/authService'
-import { toast } from 'react-toastify'
+import { FormEvent, useState } from 'react'
 import Link from 'next/link'
-import { useGsapAnimations, useGsapOnMount } from '@/hooks/useGsapAnimations'
+import { useRouter } from 'next/navigation'
+import { toast } from 'react-toastify'
+import type { IconType } from 'react-icons'
+import { FiActivity, FiPackage, FiUser, FiUsers } from 'react-icons/fi'
+import { authService } from '@/services/authService'
+import AuthShell, { inputClass, labelClass, primaryButton } from '@/components/AuthShell'
+
+type Role = 'patient' | 'doctor' | 'lhw' | 'pharmacist'
+
+const ROLES: { value: Role; label: string; icon: IconType }[] = [
+  { value: 'patient', label: 'Patient', icon: FiUser },
+  { value: 'doctor', label: 'Doctor', icon: FiActivity },
+  { value: 'lhw', label: 'Health worker', icon: FiUsers },
+  { value: 'pharmacist', label: 'Pharmacist', icon: FiPackage },
+]
+
+const SPECIALIZATIONS = ['General Medicine', 'Cardiology', 'Pediatrics', 'Dermatology', 'Neurology', 'Orthopedics', 'Gynecology', 'Psychiatry', 'ENT', 'Ophthalmology']
 
 export default function RegisterPage() {
   const router = useRouter()
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    password: '',
-    role: 'patient' as 'admin' | 'doctor' | 'patient' | 'lhw' | 'pharmacist',
-    age: '',
-    gender: 'other' as 'male' | 'female' | 'other',
-    specialization: '',
-  })
-  const [loading, setLoading] = useState(false)
+  const [role, setRole] = useState<Role>('patient')
+  const [form, setForm] = useState({ name: '', email: '', password: '', age: '', gender: '', specialization: 'General Medicine' })
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
 
-  // Refs for animations
-  const titleRef = useRef<HTMLHeadingElement>(null)
-  const subtitleRef = useRef<HTMLParagraphElement>(null)
-  const quoteRef = useRef<HTMLParagraphElement>(null)
-  const formContainerRef = useRef<HTMLFormElement>(null)
-  const leftPanelRef = useRef<HTMLDivElement>(null)
-  const conditionalFieldsRef = useRef<HTMLDivElement>(null)
+  const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+    setForm({ ...form, [key]: e.target.value })
 
-  const {
-    animateTextReveal,
-    animateWordReveal,
-    animateFadeIn,
-    animateStagger,
-  } = useGsapAnimations()
-
-  // Run animations on mount
-  useGsapOnMount(() => {
-    // Left panel animations
-    if (leftPanelRef.current) {
-      animateFadeIn(leftPanelRef.current, { duration: 0.8, x: -50 })
-    }
-
-    if (quoteRef.current) {
-      animateWordReveal(quoteRef.current, { stagger: 0.04, delay: 0.6 })
-    }
-
-    // Right panel animations
-    if (titleRef.current) {
-      animateTextReveal(titleRef.current, { stagger: 0.02, delay: 0.3 })
-    }
-
-    if (subtitleRef.current) {
-      animateFadeIn(subtitleRef.current, { duration: 0.6, y: 20, delay: 0.8 })
-    }
-
-    if (formContainerRef.current) {
-      const inputs = formContainerRef.current.querySelectorAll('input, select, button')
-      animateStagger(inputs, { stagger: 0.08, delay: 1, y: 20 })
-    }
-  })
-
-  // Animate conditional fields when role changes
-  useEffect(() => {
-    if (conditionalFieldsRef.current) {
-      const fields = conditionalFieldsRef.current.querySelectorAll('input, select')
-      animateStagger(fields, { stagger: 0.1, y: 20 })
-    }
-  }, [formData.role, animateStagger])
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  async function onSubmit(e: FormEvent) {
     e.preventDefault()
-    setLoading(true)
+    setError('')
+    if (form.password.length < 6) return setError('Use at least 6 characters for your password.')
+    if (role === 'patient' && (!form.age || !form.gender)) return setError('Please add your age and gender.')
 
+    const extra: Record<string, unknown> = {}
+    if (role === 'patient') Object.assign(extra, { age: parseInt(form.age, 10), gender: form.gender })
+    if (role === 'doctor') extra.specialization = form.specialization
+
+    setBusy(true)
     try {
-      const registerData: any = {
-        email: formData.email,
-        password: formData.password,
-        role: formData.role,
-        name: formData.name,
-      }
-
-      if (formData.role === 'patient') {
-        registerData.age = parseInt(formData.age)
-        registerData.gender = formData.gender
-      } else if (formData.role === 'doctor') {
-        registerData.specialization = formData.specialization
-      }
-
-      await authService.register(
-        registerData.email,
-        registerData.password,
-        registerData.role,
-        registerData.name,
-        registerData
-      )
-      toast.success('Registration successful! Please login.')
-      router.push('/auth/login')
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Registration failed')
-    } finally {
-      setLoading(false)
+      await authService.register(form.email.trim(), form.password, role, form.name.trim(), extra)
+      await authService.login(form.email.trim(), form.password)
+      toast.success('Your account is ready.')
+      router.push(`/dashboard/${role}`)
+    } catch (err: any) {
+      setError(err?.response?.data?.message || 'Could not create your account.')
+      setBusy(false)
     }
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#f3f4f6] px-4 py-8">
-      <div className="w-full max-w-5xl bg-white rounded-[32px] shadow-2xl overflow-hidden flex flex-col md:flex-row">
-        {/* Left side – image/quote */}
-        <div ref={leftPanelRef} className="md:w-1/2 bg-primary-500 text-white relative flex items-center justify-center p-8 md:p-10">
-          <div className="absolute -top-24 -right-24 w-72 h-72 bg-white/10 rounded-full blur-3xl" />
-          <div className="absolute -bottom-24 -left-24 w-72 h-72 bg-black/10 rounded-full blur-3xl" />
-
-          <div className="relative z-10 space-y-6 max-w-xs">
-            <div className="w-24 h-24 rounded-3xl bg-white/10 border border-white/20 overflow-hidden flex items-center justify-center text-4xl">
-              🧑‍⚕️
-            </div>
-            <p className="text-sm uppercase tracking-[0.3em] text-white/70">Join BioCare</p>
-            <p ref={quoteRef} className="text-2xl md:text-3xl font-semibold leading-snug">
-              A global network of patients, doctors and hospitals working together.
-            </p>
+    <AuthShell
+      title="Create your account"
+      subtitle="Free for patients and health workers. Takes under a minute."
+      footer={<>Already have an account? <Link href="/auth/login" className="font-semibold text-teal-700 hover:underline dark:text-teal-400">Sign in</Link></>}
+    >
+      <form onSubmit={onSubmit} className="space-y-4" noValidate>
+        <fieldset>
+          <legend className={labelClass}>I am a</legend>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {ROLES.map(({ value, label, icon: Icon }) => (
+              <label key={value}
+                className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-center text-xs font-semibold transition ${role === value
+                  ? 'border-teal-500 bg-teal-50 text-teal-800 ring-2 ring-teal-500/20 dark:bg-teal-500/10 dark:text-teal-300'
+                  : 'border-slate-200 text-slate-600 hover:border-slate-300 dark:border-white/10 dark:text-slate-300'}`}>
+                <input type="radio" name="role" value={value} checked={role === value} onChange={() => setRole(value)} className="sr-only" />
+                <Icon className="h-5 w-5" />
+                {label}
+              </label>
+            ))}
           </div>
+        </fieldset>
+
+        {error && (
+          <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">{error}</p>
+        )}
+
+        <div>
+          <label htmlFor="name" className={labelClass}>Full name</label>
+          <input id="name" autoComplete="name" required className={inputClass} value={form.name} onChange={set('name')} />
+        </div>
+        <div>
+          <label htmlFor="email" className={labelClass}>Email</label>
+          <input id="email" type="email" autoComplete="email" required className={inputClass} value={form.email} onChange={set('email')} />
+        </div>
+        <div>
+          <label htmlFor="password" className={labelClass}>Password</label>
+          <input id="password" type="password" autoComplete="new-password" required minLength={6} className={inputClass}
+            value={form.password} onChange={set('password')} aria-describedby="pw-hint" />
+          <p id="pw-hint" className="mt-1.5 text-xs text-slate-400">At least 6 characters.</p>
         </div>
 
-        {/* Right side – form */}
-        <div className="md:w-1/2 px-8 md:px-10 py-8 flex flex-col justify-center">
-          <div className="mb-8">
-            <h1 ref={titleRef} className="text-3xl md:text-4xl font-semibold text-slate-900 mb-2">
-              Create your account
-            </h1>
-            <p ref={subtitleRef} className="text-sm md:text-base text-slate-500">
-              Join our healthcare platform in just a few steps.
-            </p>
-          </div>
-
-          <form ref={formContainerRef} onSubmit={handleSubmit} className="space-y-5">
-            <div className="grid md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-slate-700">
-                  Full name
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full px-4 py-3 rounded-full border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none text-slate-900 text-sm"
-                  placeholder="Enter your name"
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-slate-700">
-                  Email address
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full px-4 py-3 rounded-full border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none text-slate-900 text-sm"
-                  placeholder="Enter email"
-                />
-              </div>
+        {role === 'patient' && (
+          <div className="grid grid-cols-2 gap-3 animate-fade-up">
+            <div>
+              <label htmlFor="age" className={labelClass}>Age</label>
+              <input id="age" type="number" inputMode="numeric" min={0} max={120} required className={inputClass} value={form.age} onChange={set('age')} />
             </div>
-
-            <div className="grid md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-slate-700">
-                  Password
-                </label>
-                <input
-                  type="password"
-                  required
-                  value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  className="w-full px-4 py-3 rounded-full border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none text-slate-900 text-sm"
-                  placeholder="Create a password"
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-slate-700">
-                  Role
-                </label>
-                <select
-                  value={formData.role}
-                  onChange={(e) => setFormData({ ...formData, role: e.target.value as any })}
-                  className="w-full px-4 py-3 rounded-full border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none text-slate-900 text-sm"
-                >
-                  <option value="patient">Patient</option>
-                  <option value="doctor">Doctor</option>
-                  <option value="lhw">Local Healthcare Worker</option>
-                  <option value="pharmacist">Pharmacist</option>
-                </select>
-              </div>
+            <div>
+              <label htmlFor="gender" className={labelClass}>Gender</label>
+              <select id="gender" required className={inputClass} value={form.gender} onChange={set('gender')}>
+                <option value="" disabled>Select</option>
+                <option value="female">Female</option>
+                <option value="male">Male</option>
+                <option value="other">Other</option>
+              </select>
             </div>
-
-            {formData.role === 'patient' && (
-              <div ref={conditionalFieldsRef} className="grid md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    Age
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    min="1"
-                    max="120"
-                    value={formData.age}
-                    onChange={(e) => setFormData({ ...formData, age: e.target.value })}
-                    className="w-full px-4 py-3 rounded-full border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none text-slate-900 text-sm"
-                    placeholder="Age"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    Gender
-                  </label>
-                  <select
-                    value={formData.gender}
-                    onChange={(e) => setFormData({ ...formData, gender: e.target.value as any })}
-                    className="w-full px-4 py-3 rounded-full border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none text-slate-900 text-sm"
-                  >
-                    <option value="male">Male</option>
-                    <option value="female">Female</option>
-                    <option value="other">Other</option>
-                  </select>
-                </div>
-              </div>
-            )}
-
-            {formData.role === 'doctor' && (
-              <div ref={conditionalFieldsRef} className="space-y-2">
-                <label className="block text-sm font-medium text-slate-700">
-                  Specialization
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={formData.specialization}
-                  onChange={(e) => setFormData({ ...formData, specialization: e.target.value })}
-                  className="w-full px-4 py-3 rounded-full border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none text-slate-900 text-sm"
-                  placeholder="e.g., Cardiology, Pediatrics"
-                />
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full rounded-full py-3.5 text-sm md:text-base font-semibold text-white bg-primary-500 hover:bg-primary-600 shadow-lg hover:shadow-xl transition disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              {loading ? 'Creating account...' : 'Create account'}
-            </button>
-          </form>
-
-          <div className="mt-6 text-center text-xs md:text-sm text-slate-500">
-            <span>Already have an account? </span>
-            <Link href="/auth/login" className="font-semibold text-primary-500 hover:underline">
-              Sign in
-            </Link>
           </div>
+        )}
 
-          <div className="mt-2 text-center">
-            <Link href="/" className="text-xs md:text-sm text-slate-400 hover:text-slate-600">
-              ← Back to home
-            </Link>
+        {role === 'doctor' && (
+          <div className="animate-fade-up">
+            <label htmlFor="spec" className={labelClass}>Specialization</label>
+            <select id="spec" className={inputClass} value={form.specialization} onChange={set('specialization')}>
+              {SPECIALIZATIONS.map((s) => <option key={s}>{s}</option>)}
+            </select>
           </div>
-        </div>
-      </div>
-    </div>
+        )}
+
+        <button type="submit" className={primaryButton} disabled={busy || !form.name || !form.email || !form.password}>
+          {busy ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" /> : 'Create account'}
+        </button>
+        <p className="text-center text-xs text-slate-400">BioCare is a demo project. Don’t enter real medical information.</p>
+      </form>
+    </AuthShell>
   )
 }

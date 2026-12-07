@@ -99,11 +99,8 @@ async function seedMedications() {
     }
 }
 
-seedMedications()
+module.exports = { medications }
 
-
-
-
-
-
-
+if (require.main === module) {
+    seedMedications()
+}

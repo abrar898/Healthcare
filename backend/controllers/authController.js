@@ -5,9 +5,13 @@ const Admin = require('../models/admin')
 const Doctor = require('../models/doctor')
 const Patient = require('../models/patient')
 const { notifyDoctorSignup, notifyPatientSignup } = require('./notificationController')
+const { jwtSecret } = require('../config/jwt')
+
+// Roles anyone may sign up as. Admins are created by seed scripts only.
+const SELF_SERVICE_ROLES = ['patient', 'doctor', 'lhw', 'pharmacist']
 
 const generateToken = (userId) => {
-    return jwt.sign({ userId }, process.env.JWT_SECRET || 'your-secret-key', {
+    return jwt.sign({ userId }, jwtSecret(), {
         expiresIn: '7d'
     })
 }
@@ -15,6 +19,16 @@ const generateToken = (userId) => {
 exports.register = async (req, res) => {
     try {
         const { email, password, role, name, age, gender, specialization } = req.body
+
+        if (!email || !password || !name) {
+            return res.status(400).json({ message: 'Name, email and password are required' })
+        }
+        if (String(password).length < 6) {
+            return res.status(400).json({ message: 'Password must be at least 6 characters' })
+        }
+        if (!SELF_SERVICE_ROLES.includes(role)) {
+            return res.status(403).json({ message: 'You cannot register with that role' })
+        }
 
         // Check if user exists
         const existingUser = await User.findOne({ email })

@@ -1,204 +1,96 @@
 'use client'
 
-import { useState, useRef } from 'react'
-import { useRouter } from 'next/navigation'
-import { authService } from '@/services/authService'
-import { toast } from 'react-toastify'
+import { FormEvent, useState } from 'react'
 import Link from 'next/link'
-import { useGsapAnimations, useGsapOnMount } from '@/hooks/useGsapAnimations'
+import { useRouter } from 'next/navigation'
+import { toast } from 'react-toastify'
+import { FiArrowRight, FiEye, FiEyeOff } from 'react-icons/fi'
+import { authService } from '@/services/authService'
+import AuthShell, { inputClass, labelClass, primaryButton } from '@/components/AuthShell'
+import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '@/components/Brand'
+
+function Spinner() {
+  return <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />
+}
 
 export default function LoginPage() {
   const router = useRouter()
-  const [formData, setFormData] = useState({
-    email: '',
-    password: '',
-  })
-  const [loading, setLoading] = useState(false)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [error, setError] = useState('')
 
-  // Refs for animations
-  const titleRef = useRef<HTMLHeadingElement>(null)
-  const subtitleRef = useRef<HTMLParagraphElement>(null)
-  const quoteRef = useRef<HTMLParagraphElement>(null)
-  const formContainerRef = useRef<HTMLFormElement>(null)
-  const leftPanelRef = useRef<HTMLDivElement>(null)
-
-  const {
-    animateTextReveal,
-    animateWordReveal,
-    animateFadeIn,
-    animateStagger,
-  } = useGsapAnimations()
-
-  // Run animations on mount
-  useGsapOnMount(() => {
-    // Left panel animations
-    if (leftPanelRef.current) {
-      animateFadeIn(leftPanelRef.current, { duration: 0.8, x: -50 })
-    }
-
-    if (quoteRef.current) {
-      animateWordReveal(quoteRef.current, { stagger: 0.04, delay: 0.6 })
-    }
-
-    // Right panel animations
-    if (titleRef.current) {
-      animateTextReveal(titleRef.current, { stagger: 0.02, delay: 0.3 })
-    }
-
-    if (subtitleRef.current) {
-      animateFadeIn(subtitleRef.current, { duration: 0.6, y: 20, delay: 0.8 })
-    }
-
-    if (formContainerRef.current) {
-      const inputs = formContainerRef.current.querySelectorAll('input, button')
-      animateStagger(inputs, { stagger: 0.1, delay: 1, y: 20 })
-    }
-  })
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setLoading(true)
-
+  async function signIn(mail: string, pass: string, key: string) {
+    setBusy(key)
+    setError('')
     try {
-      const response = await authService.login(formData.email, formData.password)
-      toast.success('Login successful!')
-
-      const user = response.user
-      if (user.role === 'admin') {
-        router.push('/dashboard/admin')
-      } else if (user.role === 'doctor') {
-        router.push('/dashboard/doctor')
-      } else if (user.role === 'patient') {
-        router.push('/dashboard/patient')
-      } else if (user.role === 'lhw') {
-        router.push('/dashboard/lhw')
-      } else if (user.role === 'pharmacist') {
-        router.push('/dashboard/pharmacist')
-      }
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Login failed')
-    } finally {
-      setLoading(false)
+      const { user } = await authService.login(mail, pass)
+      toast.success(`Welcome back${user?.name ? `, ${user.name.split(' ')[0]}` : ''}!`)
+      router.push(`/dashboard/${user.role}`)
+    } catch (err: any) {
+      const message = err?.response?.data?.message
+        || (err?.code === 'ERR_NETWORK' ? 'Cannot reach the server. It may be waking up; try again in a moment.' : 'Sign in failed')
+      setError(message)
+      setBusy(null)
     }
   }
 
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault()
+    signIn(email.trim(), password, 'form')
+  }
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#f3f4f6] px-4 py-8">
-      <div className="w-full max-w-5xl bg-white rounded-[32px] shadow-2xl overflow-hidden flex flex-col md:flex-row">
-        {/* Left image / quote side */}
-        <div ref={leftPanelRef} className="md:w-1/2 bg-primary-500 text-white relative flex items-center justify-center p-8 md:p-10">
-          <div className="absolute -top-24 -right-24 w-72 h-72 bg-white/10 rounded-full blur-3xl" />
-          <div className="absolute -bottom-24 -left-24 w-72 h-72 bg-black/10 rounded-full blur-3xl" />
-
-          <div className="relative z-10 space-y-6 max-w-xs">
-            <div className="w-24 h-24 rounded-3xl bg-white/10 border border-white/20 overflow-hidden flex items-center justify-center text-4xl">
-              🧑‍⚕️
-            </div>
-            <p className="text-sm uppercase tracking-[0.3em] text-white/70">Healthcare first</p>
-            <p ref={quoteRef} className="text-2xl md:text-3xl font-semibold leading-snug">
-              Putting people first in every healthcare moment.
-            </p>
-          </div>
+    <AuthShell
+      title="Welcome back"
+      subtitle="Sign in to your BioCare account."
+      footer={<>New to BioCare? <Link href="/auth/register" className="font-semibold text-teal-700 hover:underline dark:text-teal-400">Create an account</Link></>}
+    >
+      <form onSubmit={onSubmit} className="space-y-4" noValidate>
+        {error && (
+          <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">{error}</p>
+        )}
+        <div>
+          <label htmlFor="email" className={labelClass}>Email</label>
+          <input id="email" type="email" autoComplete="email" required className={inputClass}
+            placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
-
-        {/* Right form side */}
-        <div className="md:w-1/2 px-8 md:px-10 py-8 flex flex-col justify-center">
-          <div className="mb-8">
-            <h1 ref={titleRef} className="text-3xl md:text-4xl font-semibold text-slate-900 mb-2">
-              Welcome back!
-            </h1>
-            <p ref={subtitleRef} className="text-sm md:text-base text-slate-500">
-              Enter your email and password to sign in.
-            </p>
-          </div>
-
-          <form ref={formContainerRef} onSubmit={handleSubmit} className="space-y-5">
-            <div className="space-y-2">
-              <label className="block text-sm font-medium text-slate-700">
-                Email address
-              </label>
-              <input
-                type="email"
-                required
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                className="w-full px-4 py-3 rounded-full border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none text-slate-900 text-sm"
-                placeholder="Enter email"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <label className="block text-sm font-medium text-slate-700">
-                Password
-              </label>
-              <input
-                type="password"
-                required
-                value={formData.password}
-                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                className="w-full px-4 py-3 rounded-full border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none text-slate-900 text-sm"
-                placeholder="Enter password"
-              />
-            </div>
-
-            <div className="flex items-center justify-between text-xs md:text-sm text-slate-500">
-              <span />
-              <button
-                type="button"
-                className="font-semibold text-slate-700 hover:text-slate-900"
-              >
-                Forgot password?
-              </button>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full rounded-full py-3.5 text-sm md:text-base font-semibold text-white bg-primary-500 hover:bg-primary-600 shadow-lg hover:shadow-xl transition disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              {loading ? 'Signing in...' : 'Login'}
+        <div>
+          <label htmlFor="password" className={labelClass}>Password</label>
+          <div className="relative">
+            <input id="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" required
+              className={`${inputClass} pr-11`} value={password} onChange={(e) => setPassword(e.target.value)} />
+            <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Hide password' : 'Show password'}
+              className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-slate-400 hover:text-slate-600">
+              {showPassword ? <FiEyeOff className="h-4 w-4" /> : <FiEye className="h-4 w-4" />}
             </button>
-
-            {/* OR divider */}
-            <div className="flex items-center gap-3 text-xs text-slate-400">
-              <div className="h-px flex-1 bg-slate-200" />
-              <span>OR</span>
-              <div className="h-px flex-1 bg-slate-200" />
-            </div>
-
-            {/* Social buttons (non-functional placeholders) */}
-            <div className="flex flex-col sm:flex-row gap-3">
-              <button
-                type="button"
-                className="flex-1 flex items-center justify-center gap-2 rounded-full border border-slate-200 bg-white py-2.5 text-xs md:text-sm font-medium text-slate-700 hover:bg-slate-50 transition"
-              >
-                <span className="text-lg">G</span>
-                <span>Google</span>
-              </button>
-              <button
-                type="button"
-                className="flex-1 flex items-center justify-center gap-2 rounded-full border border-slate-200 bg-white py-2.5 text-xs md:text-sm font-medium text-slate-700 hover:bg-slate-50 transition"
-              >
-                <span className="text-lg">f</span>
-                <span>Facebook</span>
-              </button>
-            </div>
-          </form>
-
-          <div className="mt-6 text-center text-xs md:text-sm text-slate-500">
-            <span>Don&apos;t have an account? </span>
-            <Link href="/auth/register" className="font-semibold text-primary-500 hover:underline">
-              Register now
-            </Link>
-          </div>
-
-          <div className="mt-2 text-center">
-            <Link href="/" className="text-xs md:text-sm text-slate-400 hover:text-slate-600">
-              ← Back to home
-            </Link>
           </div>
         </div>
+        <button type="submit" className={primaryButton} disabled={!!busy || !email || !password}>
+          {busy === 'form' ? <Spinner /> : <>Sign in <FiArrowRight className="h-4 w-4" /></>}
+        </button>
+      </form>
+
+      <div className="my-7 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+        <span className="h-px flex-1 bg-slate-200 dark:bg-white/10" /> Explore with a demo account <span className="h-px flex-1 bg-slate-200 dark:bg-white/10" />
       </div>
-    </div>
+
+      <div className="grid gap-2 sm:grid-cols-2">
+        {DEMO_ACCOUNTS.map((a) => (
+          <button key={a.role} type="button" disabled={!!busy} onClick={() => signIn(a.email, DEMO_PASSWORD, a.role)}
+            className="group flex items-start gap-3 rounded-xl border border-slate-200 px-3.5 py-3 text-left transition hover:border-teal-300 hover:bg-teal-50/60 disabled:opacity-60 dark:border-white/10 dark:hover:border-teal-500/40 dark:hover:bg-teal-500/5 sm:last:col-span-2">
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-slate-100">
+                {a.label}
+                {busy === a.role && <Spinner />}
+              </span>
+              <span className="mt-0.5 block text-xs leading-snug text-slate-500 dark:text-slate-400">{a.blurb}</span>
+            </span>
+            <FiArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-teal-600" />
+          </button>
+        ))}
+      </div>
+    </AuthShell>
   )
 }

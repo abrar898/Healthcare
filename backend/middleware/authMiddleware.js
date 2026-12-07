@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken')
 const User = require('../models/user')
+const { jwtSecret } = require('../config/jwt')
 
 exports.authenticate = async (req, res, next) => {
     try {
@@ -9,7 +10,7 @@ exports.authenticate = async (req, res, next) => {
             return res.status(401).json({ message: 'Authentication required' })
         }
 
-        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key')
+        const decoded = jwt.verify(token, jwtSecret())
         const user = await User.findById(decoded.userId)
 
         if (!user) {

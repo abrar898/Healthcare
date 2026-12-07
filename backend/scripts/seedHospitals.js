@@ -197,4 +197,8 @@ async function seedHospitals() {
     }
 }
 
-seedHospitals()
+module.exports = { hospitals }
+
+if (require.main === module) {
+    seedHospitals()
+}

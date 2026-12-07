@@ -13,7 +13,7 @@ export const patientService = {
   },
 
   getMedicalHistory: async () => {
-    const response = await api.get('/health-records')
+    const response = await api.get('/patients/health-records')
     return response.data
   },
 

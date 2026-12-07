@@ -1,6 +1,11 @@
 'use client'
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
+import { usePathname } from 'next/navigation'
+
+// The dashboard pages are designed for light mode only; dark mode applies to
+// the public pages (landing, sign in, sign up).
+const LIGHT_ONLY_PREFIX = '/dashboard'
 
 type Theme = 'light' | 'dark'
 
@@ -48,6 +53,8 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined)
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>('light')
+  const pathname = usePathname()
+  const darkAllowed = !pathname?.startsWith(LIGHT_ONLY_PREFIX)
 
   useEffect(() => {
     const savedTheme = localStorage.getItem('theme') as Theme
@@ -57,12 +64,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
-    if (theme === 'dark') {
-      document.documentElement.classList.add('dark')
-    } else {
-      document.documentElement.classList.remove('dark')
-    }
-  }, [theme])
+    document.documentElement.classList.toggle('dark', theme === 'dark' && darkAllowed)
+  }, [theme, darkAllowed])
 
   const setTheme = (newTheme: Theme) => {
     setThemeState(newTheme)
@@ -86,7 +89,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   return (
     <ThemeContext.Provider value={{ theme, setTheme, toggleTheme, colors }}>
-      <div className={`min-h-screen transition-colors duration-300 ${themes[theme].background}`}>
+      <div className={`min-h-screen transition-colors duration-300 ${themes[darkAllowed ? theme : 'light'].background}`}>
         {children}
       </div>
     </ThemeContext.Provider>

@@ -127,7 +127,6 @@ const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({ children }
         if (!socket) return;
 
         socket.on('connect', () => {
-            toast.success('Connected to Signaling Server');
 
             // Also try to register on connect
             if (typeof window !== 'undefined') {
@@ -150,55 +149,38 @@ const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({ children }
         };
     }, [socket]);
 
+    // Keep the local preview attached whenever the stream or the <video> changes.
     useEffect(() => {
-        // Check if mediaDevices is supported
-        if (typeof window !== 'undefined' && (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)) {
-            console.warn('❌ navigator.mediaDevices.getUserMedia is not supported in this browser or context (likely due to insecure origin http://ip:port)');
-            toast.error('Video calls require HTTPS or localhost. Camera access is blocked by the browser on this connection.', {
-                autoClose: 10000,
-                position: 'top-center'
-            });
-            return;
+        if (stream && myVideo.current) myVideo.current.srcObject = stream;
+    }, [stream]);
+
+    /**
+     * Ask for camera + microphone only when a call starts or is answered,
+     * never on page load (which would prompt every visitor of the site).
+     */
+    const ensureStream = async (): Promise<MediaStream | null> => {
+        if (stream) return stream;
+        if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+            toast.error('Video calls need a secure (HTTPS) connection.', { position: 'top-center' });
+            return null;
         }
-
-        if (typeof window !== 'undefined') {
-            // Get user media
-            navigator.mediaDevices.getUserMedia({ video: true, audio: true })
-                .then((currentStream) => {
-                    setStream(currentStream);
-                    if (myVideo.current) {
-                        myVideo.current.srcObject = currentStream;
-                    }
-                })
-                .catch(err => {
-                    console.error('❌ Error accessing media devices:', err);
-                    console.error('   Error name:', err.name);
-                    console.error('   Error message:', err.message);
-
-                    if (err.name === 'NotReadableError') {
-                        toast.error('Camera is in use by another app. Please close other apps/tabs using the camera and refresh this page.', {
-                            autoClose: 10000,
-                            position: 'top-center'
-                        });
-                    } else if (err.name === 'NotAllowedError') {
-                        toast.error('Camera permission denied. Please allow camera access in your browser settings and refresh.', {
-                            autoClose: 10000,
-                            position: 'top-center'
-                        });
-                    } else if (err.name === 'NotFoundError') {
-                        toast.error('No camera or microphone found. Please connect a camera and refresh.', {
-                            autoClose: 10000,
-                            position: 'top-center'
-                        });
-                    } else {
-                        toast.error(`Failed to access camera: ${err.message}. Please check your camera and refresh.`, {
-                            autoClose: 10000,
-                            position: 'top-center'
-                        });
-                    }
-                });
+        try {
+            const current = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            setStream(current);
+            if (myVideo.current) myVideo.current.srcObject = current;
+            return current;
+        } catch (err: any) {
+            const messages: Record<string, string> = {
+                NotReadableError: 'Your camera is being used by another app. Close it and try again.',
+                NotAllowedError: 'Camera and microphone access was blocked. Allow it from the address bar and try again.',
+                NotFoundError: 'No camera or microphone was found.',
+            };
+            toast.error(messages[err?.name] || `Could not access your camera: ${err?.message}`, { position: 'top-center' });
+            return null;
         }
+    };
 
+    useEffect(() => {
         if (!socket) return;
 
         socket.on('me', (id: string) => setMe(id));
@@ -222,11 +204,13 @@ const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({ children }
         };
     }, [socket]);
 
-    const answerCall = () => {
+    const answerCall = async () => {
         if (!PeerRef.current) {
             console.error("Peer library not loaded yet");
             return;
         }
+        const stream = await ensureStream();
+        if (!stream) return;
 
         setCallAccepted(true);
         setIsReceivingCall(false);
@@ -251,21 +235,14 @@ const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({ children }
         connectionRef.current = peer;
     };
 
-    const callUser = (id: string, name: string) => {
+    const callUser = async (id: string, name: string) => {
         if (!PeerRef.current) {
             console.error("Peer library not loaded yet");
             return;
         }
 
-        // Validate stream before calling
-        if (!stream) {
-            console.error('❌ Cannot call: No camera/microphone stream available');
-            toast.error('Cannot start call: Camera not available. Please allow camera access and refresh the page.', {
-                autoClose: 8000,
-                position: 'top-center'
-            });
-            return;
-        }
+        const stream = await ensureStream();
+        if (!stream) return;
 
         const videoTracks = stream.getVideoTracks();
         const audioTracks = stream.getAudioTracks();

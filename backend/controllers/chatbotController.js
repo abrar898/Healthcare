@@ -1,5 +1,3 @@
-const OpenAI = require('openai');
-const Groq = require('groq-sdk');
 const ChatMessage = require('../models/chatMessage');
 const Patient = require('../models/patient');
 const { storeContext, retrieveContext } = require('../services/pineconeService');
@@ -7,15 +5,8 @@ const { processFile, cleanExtractedText } = require('../services/fileProcessingS
 const { v4: uuidv4 } = require('uuid');
 const mongoose = require('mongoose');
 
-// Initialize Groq client
-const groq = new Groq({
-    apiKey: process.env.GROQ_API_KEY
-});
-
-// Initialize OpenAI client (fallback/TTS)
-const openai = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY
-});
+// Groq for chat, OpenAI for fallback/TTS. Created lazily so the API boots without keys.
+const { groq, openai } = require('../services/aiClients');
 
 // System prompt for the medical AI chatbot
 const SYSTEM_PROMPT = `

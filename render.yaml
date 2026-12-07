@@ -1,0 +1,29 @@
+# Render Blueprint for the BioCare API (Express + Socket.IO).
+# The Next.js frontend deploys separately on Vercel (root directory: frontend).
+services:
+  - type: web
+    name: biocare-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci
+    # The demo seed is idempotent, so it is safe to run on every boot.
+    startCommand: node scripts/seedDemo.js; node server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "20"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGO_URI
+        sync: false   # MongoDB Atlas connection string
+      - key: CORS_ORIGINS
+        sync: false   # e.g. https://biocare.vercel.app (comma-separated)
+      - key: GROQ_API_KEY
+        sync: false   # optional: AI chatbot
+      - key: OPENAI_API_KEY
+        sync: false   # optional: report analysis and embeddings
+      - key: PINECONE_API_KEY
+        sync: false   # optional: vector search

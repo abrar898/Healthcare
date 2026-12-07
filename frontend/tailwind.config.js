@@ -41,9 +41,19 @@ module.exports = {
         },
       },
       fontFamily: {
-        sans: ['Helvetica Neue', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        sans: ['var(--font-sans)', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        display: ['var(--font-display)', 'var(--font-sans)', 'sans-serif'],
+      },
+      keyframes: {
+        'fade-up': { from: { opacity: '0', transform: 'translateY(12px)' }, to: { opacity: '1', transform: 'none' } },
+        'slide-in': { from: { transform: 'translateX(-100%)' }, to: { transform: 'none' } },
+      },
+      animation: {
+        'fade-up': 'fade-up .5s ease-out both',
+        'slide-in': 'slide-in .25s cubic-bezier(.2,.8,.2,1) both',
       },
       boxShadow: {
+        soft: '0 1px 2px rgb(15 23 42 / .04), 0 6px 24px rgb(15 23 42 / .06)',
         'glass-frame': '0 24px 80px rgba(15, 23, 42, 0.18)',
       },
     },

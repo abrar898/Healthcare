@@ -1,15 +1,13 @@
 const { Pinecone } = require('@pinecone-database/pinecone');
-const OpenAI = require('openai');
-
-const openai = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY
-});
+const { openai } = require('./aiClients');
 
 let pinecone = null;
 let index = null;
 
 // Initialize Pinecone
 const initPinecone = async () => {
+    // Optional: without both keys the chatbot simply runs without long-term memory.
+    if (!process.env.PINECONE_API_KEY || !process.env.OPENAI_API_KEY) return null;
     if (!pinecone) {
         pinecone = new Pinecone({
             apiKey: process.env.PINECONE_API_KEY

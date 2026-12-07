@@ -7,7 +7,7 @@ const { authenticate, authorize } = require('../middleware/authMiddleware')
 router.get('/nearby', hospitalController.getNearbyHospitals)
 router.post('/suggest', authenticate, authorize('doctor'), doctorController.suggestHospital)
 router.get('/', hospitalController.getAllHospitals)
-router.post('/', authenticate, hospitalController.createHospital)
+router.post('/', authenticate, authorize('admin'), hospitalController.createHospital)
 
 module.exports = router
 

@@ -78,4 +78,8 @@ async function updateCoordinates() {
     }
 }
 
-updateCoordinates()
+module.exports = { hospitalCoordinates }
+
+if (require.main === module) {
+    updateCoordinates()
+}

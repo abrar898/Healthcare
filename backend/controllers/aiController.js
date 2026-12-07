@@ -1,11 +1,8 @@
-const Groq = require('groq-sdk');
 const SymptomCheck = require('../models/symptomCheck');
 const Patient = require('../models/patient');
 
 
-const groq = new Groq({
-    apiKey: process.env.GROQ_API_KEY
-});
+const { groq } = require('../services/aiClients');
 
 // AI Symptom Checker Controller using Groq
 exports.analyzeSymptoms = async (req, res) => {
